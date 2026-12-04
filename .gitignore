@@ -1,0 +1,19 @@
+# Dependencies & build artifacts
+node_modules/
+source/node_modules/
+source/.next/
+source/out/
+
+# Local batch cache
+.cache/
+source/.cache/
+
+# Environment secrets
+.env
+source/.env
+.env*.local
+source/.env*.local
+
+# OS / IDE
+.DS_Store
+Thumbs.db
