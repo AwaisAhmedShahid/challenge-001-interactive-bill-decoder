@@ -109,7 +109,13 @@ export const LatePaymentSlabSchema = z.object({
   total_payable: z.number().nullable(),
 });
 
+export const DocumentCheckSchema = z.object({
+  is_pakistani_electricity_bill: z.boolean(),
+  rejection_reason: z.string().nullable(),
+});
+
 export const ExtendedContextSchema = z.object({
+  document_check: DocumentCheckSchema,
   connection_type: z.enum(["standard", "net_metering", "unknown"]),
   net_metering_indicators: z.array(z.string()),
   net_metering_benefit: z.number().nullable(),
@@ -143,3 +149,14 @@ export const ExtractedBillSchema = z.object({
   extended: ExtendedContextSchema,
 });
 export type ExtractedBill = z.infer<typeof ExtractedBillSchema>;
+
+/**
+ * Tolerant bill schema for /api/ask so bills extracted before document_check
+ * was added (or from cached sessions) still validate cleanly.
+ */
+export const AskBillSchema = z.object({
+  level1: Level1BillSchema,
+  extended: ExtendedContextSchema.extend({
+    document_check: DocumentCheckSchema.optional(),
+  }),
+});

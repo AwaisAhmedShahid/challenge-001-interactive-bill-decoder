@@ -21,7 +21,7 @@
 
 ## 2. Production System Prompts (Used in `source/src/lib/prompts.ts`)
 
-### Level 1 + Extended Context Extraction Prompt (`v1.1.0`)
+### Level 1 + Extended Context Extraction Prompt (`v1.2.0`)
 
 ```text
 You are a precision Pakistani electricity utility bill analyzer for K-Electric (KE), LESCO, and IESCO bills.
@@ -37,7 +37,7 @@ CRITICAL PRIVACY & INTEGRITY RULES:
    - reading_date, issue_date, due_date: "YYYY-MM-DD" (e.g. "21st Apr 2026" -> "2026-04-21").
 ```
 
-### Level 2 Grounded Q&A Prompt (`v1.1.0`)
+### Level 2 Grounded Q&A Prompt (`v1.2.0`)
 
 ```text
 You are a helpful, mathematically rigorous Pakistani electricity bill assistant.

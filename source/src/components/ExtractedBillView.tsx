@@ -10,7 +10,6 @@ import {
   Flame,
   Gauge,
   GitCompare,
-  Languages,
   Layers,
   Sun,
   Zap,
@@ -88,7 +87,7 @@ export function ExtractedBillView({
     (energyPct !== null ? Math.round((100 - energyPct) * 10) / 10 : null);
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 w-full space-y-4">
       {/* Top Status Badges + Compare Action */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -369,46 +368,27 @@ export function ExtractedBillView({
             </div>
           </div>
 
-          {(extended.fpa_details?.amount !== null ||
-            extended.urdu_notes_translated?.length > 0) && (
-            <div className="grid gap-3 md:grid-cols-2">
-              {extended.fpa_details?.amount !== null && (
-                <div className="rounded-2xl border border-amber-200/90 bg-amber-50/70 p-4 text-xs shadow-xs">
-                  <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-amber-900">
-                    <Flame className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
-                    Fuel Price Adjustment (FPA / FCA)
-                  </div>
-                  <p className="text-amber-950">
-                    <span className="font-bold tabular-nums">
-                      {formatPKR(extended.fpa_details.amount)}
-                    </span>
-                    {extended.fpa_details.month_label
-                      ? ` for ${extended.fpa_details.month_label}`
-                      : ""}
-                    {extended.fpa_details.units !== null
-                      ? ` (${extended.fpa_details.units} units)`
-                      : ""}
-                  </p>
-                  {extended.fpa_details.source_note && (
-                    <p className="mt-1 text-[11px] leading-relaxed text-amber-800">
-                      {extended.fpa_details.source_note}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {extended.urdu_notes_translated?.length > 0 && (
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-4 text-xs shadow-xs">
-                  <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-slate-800">
-                    <Languages className="h-3.5 w-3.5 text-teal-600" aria-hidden="true" />
-                    Translated Urdu Notes
-                  </div>
-                  <ul className="list-disc pl-4 space-y-1 text-slate-700 leading-relaxed">
-                    {extended.urdu_notes_translated.map((note, idx) => (
-                      <li key={idx}>{note}</li>
-                    ))}
-                  </ul>
-                </div>
+          {extended.fpa_details?.amount !== null && (
+            <div className="rounded-2xl border border-amber-200/90 bg-amber-50/70 p-4 text-xs shadow-xs">
+              <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-amber-900">
+                <Flame className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+                Fuel Price Adjustment (FPA / FCA)
+              </div>
+              <p className="text-amber-950">
+                <span className="font-bold tabular-nums">
+                  {formatPKR(extended.fpa_details.amount)}
+                </span>
+                {extended.fpa_details.month_label
+                  ? ` for ${extended.fpa_details.month_label}`
+                  : ""}
+                {extended.fpa_details.units !== null
+                  ? ` (${extended.fpa_details.units} units)`
+                  : ""}
+              </p>
+              {extended.fpa_details.source_note && (
+                <p className="mt-1 text-[11px] leading-relaxed text-amber-800">
+                  {extended.fpa_details.source_note}
+                </p>
               )}
             </div>
           )}

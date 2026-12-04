@@ -211,7 +211,7 @@ export default function HomePage() {
       {/* Split-Screen Main Workspace */}
       <div className="grid items-start gap-6 lg:grid-cols-12">
         {/* Left Sticky Column: Uploader + Image Viewer */}
-        <div className="space-y-4 lg:sticky lg:top-20 lg:col-span-5">
+        <div className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:col-span-5">
           <BillUploader
             onFileSelected={decodeFile}
             onSelectSample={handleSelectSample}
@@ -227,7 +227,7 @@ export default function HomePage() {
         </div>
 
         {/* Right Column: Extracted Details + Level 2 Q&A */}
-        <div className="space-y-5 lg:col-span-7">
+        <div className="min-w-0 space-y-5 lg:col-span-7">
           {isExtracting ? (
             <div className="space-y-4">
               <div className="flex items-center gap-3 rounded-2xl border border-teal-200 bg-teal-50/60 p-4">

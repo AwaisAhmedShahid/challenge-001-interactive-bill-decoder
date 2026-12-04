@@ -128,7 +128,7 @@ export function BillChat({
   };
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
+    <div className="flex min-w-0 w-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-slate-50/80 px-4 py-3">
         <div className="flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-teal-700" aria-hidden="true" />
@@ -190,7 +190,7 @@ export function BillChat({
                 : "Decode a bill first to unlock math-verified Q&A."}
             </p>
             <p className="mt-1 max-w-sm text-[11px] text-slate-400">
-              Every average, difference, percentage, seasonal comparison, and estimate is calculated deterministically from the bill.
+              Strictly scoped to your uploaded electricity bill — every average, difference, percentage, and estimate is calculated deterministically.
             </p>
           </div>
         ) : (
@@ -202,13 +202,13 @@ export function BillChat({
               }`}
             >
               <div
-                className={`group relative max-w-[92%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+                className={`group relative max-w-[92%] break-words rounded-2xl px-4 py-3 text-xs leading-relaxed ${
                   m.role === "user"
                     ? "bg-teal-700 text-white shadow-xs"
                     : "border border-slate-200 bg-slate-50/90 text-slate-800"
                 }`}
               >
-                <p className="whitespace-pre-wrap">{m.content}</p>
+                <p className="whitespace-pre-wrap break-words">{m.content}</p>
                 {m.role === "assistant" && (
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-2">
                     <div className="flex flex-wrap items-center gap-1">

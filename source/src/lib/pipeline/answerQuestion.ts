@@ -1,8 +1,26 @@
 import { generateText, stepCountIs } from "ai";
-import { getLanguageModel } from "../ai-client";
+import { getLanguageModel, resolveAIConfig } from "../ai-client";
 import { createBillMathTools } from "../math-tools";
 import { QA_SYSTEM_PROMPT } from "../prompts";
 import type { ExtractedBill } from "../schemas";
+import { assertValidElectricityBill } from "./extractBill";
+
+export const BILL_ONLY_REFUSAL =
+  "I can only answer questions about your uploaded electricity bill (its charges, taxes, readings, payments, or usage history). Please ask a question related to this bill.";
+
+const PROMPT_INJECTION_PATTERNS = [
+  /\bignore\s+(all\s+)?(previous|prior|above|system)\s+(instructions|prompts?|rules?)\b/i,
+  /\bdisregard\s+(all\s+)?(previous|prior|above|system)\s+(instructions|prompts?|rules?)\b/i,
+  /\bforget\s+(your|all|the)\s+(instructions|rules|system\s+prompt)\b/i,
+  /\b(reveal|print|show|output)\s+(your|the)\s+(system\s+prompt|hidden\s+instructions)\b/i,
+  /\byou\s+are\s+now\s+(a|an)\s+(?!electricity|utility|bill)/i,
+  /\bjailbreak\b/i,
+];
+
+export function isPromptInjectionAttempt(question: string): boolean {
+  const trimmed = question.trim();
+  return PROMPT_INJECTION_PATTERNS.some((re) => re.test(trimmed));
+}
 
 export interface AnswerQuestionOptions {
   bill: ExtractedBill;
@@ -25,6 +43,26 @@ export interface AnswerQuestionResponse {
 export async function answerBillQuestion(
   options: AnswerQuestionOptions
 ): Promise<AnswerQuestionResponse> {
+  // Ensure the Q&A endpoint is only ever used on a validated electricity bill
+  assertValidElectricityBill(options.bill);
+
+  // Guard against explicit prompt-injection / rule-bypass attempts
+  if (isPromptInjectionAttempt(options.question)) {
+    const config = resolveAIConfig({
+      provider: options.provider,
+      modelName: options.modelName,
+      apiKey: options.apiKey,
+      azureEndpoint: options.azureEndpoint,
+      role: "qa",
+    });
+    return {
+      answer: BILL_ONLY_REFUSAL,
+      toolsUsed: [],
+      provider: config.provider,
+      modelName: config.modelName,
+    };
+  }
+
   const { model, config } = getLanguageModel({
     provider: options.provider,
     modelName: options.modelName,
@@ -50,7 +88,7 @@ export async function answerBillQuestion(
   > = [
     {
       type: "text",
-      text: `EXTRACTED BILL DATA (Level 1 + Extended Context):\n${billJsonContext}\n\nCUSTOMER QUESTION:\n${options.question}\n\nInstructions: Answer in plain English grounded strictly in the bill. Use the calculation tools whenever numbers, averages, comparisons, counts, percentages, or estimates are involved.`,
+      text: `EXTRACTED BILL DATA (Level 1 + Extended Context):\n${billJsonContext}\n\nCUSTOMER QUESTION:\n${options.question}\n\nInstructions: Answer ONLY if this question relates to the uploaded electricity bill. Ground your answer strictly in the bill, use calculation tools for any math, and refuse off-topic requests.`,
     },
   ];
 

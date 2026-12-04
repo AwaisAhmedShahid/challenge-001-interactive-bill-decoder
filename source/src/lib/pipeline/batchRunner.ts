@@ -109,9 +109,11 @@ export async function withRetry<T>(
     } catch (err) {
       lastErr = err;
       const msg = err instanceof Error ? err.message : String(err);
-      const isMissingKey =
-        err instanceof Error && err.name === "MissingApiKeyError";
-      if (isMissingKey || attempt === retries) {
+      const isNonRetryable =
+        err instanceof Error &&
+        (err.name === "MissingApiKeyError" ||
+          err.name === "InvalidBillDocumentError");
+      if (isNonRetryable || attempt === retries) {
         throw err;
       }
       const is429 = isRateLimitError(err);

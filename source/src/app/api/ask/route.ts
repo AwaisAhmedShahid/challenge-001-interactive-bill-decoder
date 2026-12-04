@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { formatAIErrorMessage, MissingApiKeyError } from "@/lib/ai-client";
 import { answerBillQuestion } from "@/lib/pipeline/answerQuestion";
-import { ExtractedBillSchema } from "@/lib/schemas";
+import { InvalidBillDocumentError } from "@/lib/pipeline/extractBill";
+import { AskBillSchema, type ExtractedBill } from "@/lib/schemas";
 
 export const runtime = "nodejs";
 
 const AskRequestSchema = z.object({
-  bill: ExtractedBillSchema,
+  bill: AskBillSchema,
   question: z.string().trim().min(1, "Please enter a question."),
   imageBase64: z.string().optional(),
   mimeType: z.string().optional(),
@@ -23,10 +24,13 @@ export async function POST(req: Request) {
     const parsed = AskRequestSchema.safeParse(json);
 
     if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      const pathPrefix = firstIssue?.path?.length
+        ? `${firstIssue.path.join(".")}: `
+        : "";
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ?? "Invalid Q&A request payload.",
+          error: `${pathPrefix}${firstIssue?.message ?? "Invalid Q&A request payload."}`,
         },
         { status: 400 }
       );
@@ -51,8 +55,19 @@ export async function POST(req: Request) {
       imageBuffer = Buffer.from(base64Body, "base64");
     }
 
+    const normalizedBill: ExtractedBill = {
+      level1: bill.level1,
+      extended: {
+        ...bill.extended,
+        document_check: bill.extended.document_check ?? {
+          is_pakistani_electricity_bill: true,
+          rejection_reason: null,
+        },
+      },
+    };
+
     const result = await answerBillQuestion({
-      bill,
+      bill: normalizedBill,
       question,
       imageBuffer,
       mimeType,
@@ -66,6 +81,9 @@ export async function POST(req: Request) {
   } catch (err) {
     if (err instanceof MissingApiKeyError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
+    }
+    if (err instanceof InvalidBillDocumentError) {
+      return NextResponse.json({ error: err.message }, { status: 422 });
     }
     const message = formatAIErrorMessage(err);
     return NextResponse.json({ error: message }, { status: 500 });

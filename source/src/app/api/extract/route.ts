@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { formatAIErrorMessage, MissingApiKeyError } from "@/lib/ai-client";
-import { extractBillFromBuffer } from "@/lib/pipeline/extractBill";
+import {
+  extractBillFromBuffer,
+  InvalidBillDocumentError,
+} from "@/lib/pipeline/extractBill";
 
 export const runtime = "nodejs";
 
@@ -62,6 +65,9 @@ export async function POST(req: Request) {
   } catch (err) {
     if (err instanceof MissingApiKeyError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
+    }
+    if (err instanceof InvalidBillDocumentError) {
+      return NextResponse.json({ error: err.message }, { status: 422 });
     }
     const message = formatAIErrorMessage(err);
     return NextResponse.json({ error: message }, { status: 500 });
