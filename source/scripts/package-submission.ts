@@ -189,20 +189,12 @@ async function main() {
     }
 
     if (process.platform === "win32") {
-      const foldersToZip = githubOnly
-        ? ["output", "demo"].filter((d) => fs.existsSync(path.join(tmpDir, d)))
-        : ["output", "source", "demo"].filter((d) =>
-            fs.existsSync(path.join(tmpDir, d))
-          );
-      const pathsArg = foldersToZip
-        .map((f) => `'${path.join(tmpDir, f)}'`)
-        .join(", ");
       execFileSync(
         "powershell.exe",
         [
           "-NoProfile",
           "-Command",
-          `Compress-Archive -Path ${pathsArg} -DestinationPath '${zipPath}' -Force`,
+          `$ProgressPreference = 'SilentlyContinue'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::CreateFromDirectory('${tmpDir}', '${zipPath}', [System.IO.Compression.CompressionLevel]::Optimal, $false)`,
         ],
         { stdio: "inherit" }
       );

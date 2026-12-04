@@ -106,6 +106,7 @@ export async function answerBillQuestion(
     tools,
     stopWhen: stepCountIs(5),
     temperature: 0.1,
+    maxOutputTokens: config.provider === "openrouter" ? 1500 : 4096,
     messages: [
       {
         role: "user",

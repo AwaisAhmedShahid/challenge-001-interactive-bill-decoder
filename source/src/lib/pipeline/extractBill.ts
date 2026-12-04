@@ -87,6 +87,7 @@ export async function extractBillFromBuffer(
     system: EXTRACTION_SYSTEM_PROMPT,
     output: Output.object({ schema: ExtractedBillSchema }),
     temperature: 0,
+    maxOutputTokens: config.provider === "openrouter" ? 4000 : 16384,
     messages: [
       {
         role: "user",
