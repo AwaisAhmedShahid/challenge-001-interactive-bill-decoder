@@ -77,6 +77,14 @@ To bypass the local `.cache/` directory:
 npm run generate:csvs -- --no-cache
 ```
 
+### Build Clean Submission ZIP
+
+```powershell
+npm run package:submission
+```
+
+Validates `../output/level1.csv` and `../output/level2.csv` and writes `../your-submission.zip` with `output/`, `source/` (excluding `node_modules`, `.next`, `.env`, `.cache`), and `demo/`. Use `npm run package:submission -- --github` if sharing a public GitHub repo.
+
 ### Verification Commands
 
 ```powershell
@@ -90,9 +98,11 @@ npm run build
 ## AI Usage Disclosure
 
 - **Models & APIs used by the solution at runtime:**
-  - Configurable multimodal LLM via Vercel AI SDK 7.1 (`ai`, using `Output.object()` and `stopWhen: stepCountIs()`):
-    - Default provider: Google AI Studio (`@ai-sdk/google`) using `gemini-4-hydrogen` (`MODEL_NAME`) for Level 1 extraction and `gemini-3.8-flash` (`QA_MODEL_NAME`) for Level 2 Q&A (`gemini-3.5-flash-lite` is also supported).
-    - Optional providers supported via `MODEL_PROVIDER` or the UI selector: OpenRouter (`openrouter`), Azure OpenAI (`@ai-sdk/azure` general-purpose LLM deployment), OpenAI (`@ai-sdk/openai`), and Anthropic (`@ai-sdk/anthropic`).
+  - Configurable multimodal LLM via Vercel AI SDK 7.1 (`ai`, using `Output.object()` and `stopWhen: stepCountIs()`), strictly restricted to the challenge's allowed model list:
+    - **Google Gemini (`@ai-sdk/google`):** `gemini-3.5-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash`, `gemini-3.1-flash-lite`
+    - **Anthropic (`@ai-sdk/anthropic`):** `claude-haiku-4-5`
+    - **OpenAI (`@ai-sdk/openai`) / Azure OpenAI (`@ai-sdk/azure`):** `gpt-4.1-mini`, `gpt-5-mini`
+    - **OpenRouter (`openrouter`):** `google/gemini-3.5-flash`, `google/gemini-3.5-flash-lite`, `openai/gpt-4.1-mini`, `openai/gpt-5-mini`, `anthropic/claude-haiku-4.5`
   - Prohibited ready-made invoice/receipt services (Azure prebuilt-invoice, AWS Textract AnalyzeExpense, Mindee): **none**.
   - External OCR APIs: **none**.
 - **AI coding tools used to write the code:**

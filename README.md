@@ -104,7 +104,7 @@ OPENAI_API_KEY=your-openai-key
 ANTHROPIC_API_KEY=your-anthropic-key
 ```
 
-> **Free-tier model notes:** `gemini-4-hydrogen`, `gemini-3.8-flash`, and `gemini-3.5-flash-lite` support multimodal image inputs on the Google AI Studio Free Tier. You can also switch at any time directly in the Web UI between **OpenRouter**, **Gemini**, **Azure OpenAI**, **OpenAI**, and **Claude**.
+> **Allowed Challenge Models Only:** This codebase enforces the portal's allowed model list (`claude-haiku-4-5`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash`, `gemini-3.1-flash-lite`, `gpt-4.1-mini`, `gpt-5-mini`). You can switch directly in the Web UI between **OpenRouter**, **Gemini**, **Azure OpenAI**, **OpenAI**, and **Claude**.
 
 2. **Install dependencies:**
 
@@ -151,6 +151,17 @@ To bypass the local `.cache/` directory and force fresh API calls for every bill
 npm run generate:csvs -- --no-cache
 ```
 
+### Build Clean Submission ZIP
+
+After generating `output/level1.csv` and `output/level2.csv` (and optionally placing `demo/demo.mp4` in `demo/`):
+
+```powershell
+cd source
+npm run package:submission
+```
+
+This validates both CSVs and creates `your-submission.zip` at the repo root containing strictly `output/`, `source/` (without `node_modules`, `.next`, `.env`, or `.cache`), and `demo/`. If sharing a public GitHub repo, pass `-- --github` to zip only `output/` and `demo/`.
+
 ### Run Verification Checks
 
 ```powershell
@@ -175,9 +186,11 @@ Generating all 10 Level 1 extractions + 120 Level 2 answers takes **130 API call
 ## AI Usage Disclosure
 
 - **Models & APIs used by the solution at runtime:**
-  - Configurable multimodal LLM via Vercel AI SDK 7.1 (`ai`, using `Output.object()` and `stopWhen: stepCountIs()`):
-    - Default provider: Google AI Studio (`@ai-sdk/google`) using `gemini-4-hydrogen` (`MODEL_NAME`) for Level 1 extraction and `gemini-3.8-flash` (`QA_MODEL_NAME`) for Level 2 Q&A.
-    - Optional providers supported via `MODEL_PROVIDER` or the UI selector: OpenRouter (`openrouter`), Azure OpenAI (`@ai-sdk/azure` general-purpose LLM deployment), OpenAI (`@ai-sdk/openai`), and Anthropic (`@ai-sdk/anthropic`).
+  - Configurable multimodal LLM via Vercel AI SDK 7.1 (`ai`, using `Output.object()` and `stopWhen: stepCountIs()`), strictly restricted to the challenge's allowed model list:
+    - **Google Gemini (`@ai-sdk/google`):** `gemini-3.5-flash` (extract), `gemini-3.5-flash-lite` (Q&A), `gemini-3.1-flash`, `gemini-3.1-flash-lite`
+    - **Anthropic (`@ai-sdk/anthropic`):** `claude-haiku-4-5`
+    - **OpenAI (`@ai-sdk/openai`) / Azure OpenAI (`@ai-sdk/azure`):** `gpt-4.1-mini`, `gpt-5-mini`
+    - **OpenRouter (`openrouter`):** routes to the same allowed models (`google/gemini-3.5-flash`, `google/gemini-3.5-flash-lite`, `openai/gpt-4.1-mini`, `openai/gpt-5-mini`, `anthropic/claude-haiku-4.5`)
   - Prohibited ready-made invoice/receipt services (Azure prebuilt-invoice, AWS Textract AnalyzeExpense, Mindee): **none**.
   - External OCR APIs: **none** (multimodal LLM vision + deterministic TypeScript sanitizer and math tools).
 - **AI coding tools used to write the code:**

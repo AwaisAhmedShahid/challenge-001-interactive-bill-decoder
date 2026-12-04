@@ -35,8 +35,8 @@ async function main() {
   const delayMs =
     Number.parseInt(process.env.BATCH_DELAY_MS ?? "3000", 10) || 3000;
 
-  const extractModel = process.env.MODEL_NAME ?? "gemini-4-hydrogen";
-  const qaModel = process.env.QA_MODEL_NAME ?? extractModel;
+  const extractModel = process.env.MODEL_NAME ?? "gemini-3.5-flash";
+  const qaModel = process.env.QA_MODEL_NAME ?? "gemini-3.5-flash-lite";
 
   console.log("=== Utility Bill Decoder — Batch CSV Generator ===");
   console.log(`Provider:      ${process.env.MODEL_PROVIDER ?? "google"}`);

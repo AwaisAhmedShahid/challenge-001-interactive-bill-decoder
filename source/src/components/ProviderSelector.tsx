@@ -40,6 +40,8 @@ interface ProviderSelectorProps {
   showQaModel?: boolean;
 }
 
+const CUSTOM_SENTINEL = "__custom__";
+
 export function ProviderSelector({
   value,
   onChange,
@@ -48,6 +50,8 @@ export function ProviderSelector({
   const [providers, setProviders] = useState<ProviderStatus[]>([]);
   const [envActiveProvider, setEnvActiveProvider] = useState<string>("");
   const [expanded, setExpanded] = useState(false);
+  const [customExtractMode, setCustomExtractMode] = useState(false);
+  const [customQaMode, setCustomQaMode] = useState(false);
 
   useEffect(() => {
     fetch("/api/providers")
@@ -73,6 +77,8 @@ export function ProviderSelector({
 
   const handleSelectProvider = (id: ProviderStatus["id"]) => {
     const meta = providers.find((p) => p.id === id);
+    setCustomExtractMode(false);
+    setCustomQaMode(false);
     onChange({
       ...value,
       provider: id,
@@ -83,6 +89,22 @@ export function ProviderSelector({
       setExpanded(true);
     }
   };
+
+  const extractOptions = currentMeta
+    ? Array.from(
+        new Set([currentMeta.effectiveExtractModel, ...currentMeta.suggestedModels])
+      )
+    : [];
+  const qaOptions = currentMeta
+    ? Array.from(
+        new Set([currentMeta.effectiveQaModel, ...currentMeta.suggestedModels])
+      )
+    : [];
+
+  const activeExtractVal =
+    value.modelName.trim() || currentMeta?.effectiveExtractModel || "";
+  const activeQaVal =
+    value.qaModelName.trim() || currentMeta?.effectiveQaModel || "";
 
   return (
     <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs space-y-3">
@@ -96,7 +118,7 @@ export function ProviderSelector({
             <span className="hidden text-[11px] text-slate-500 sm:inline">
               • Active:{" "}
               <span className="font-mono font-medium text-slate-700">
-                {value.modelName.trim() || currentMeta.effectiveExtractModel}
+                {activeExtractVal}
               </span>
             </span>
           )}
@@ -108,7 +130,10 @@ export function ProviderSelector({
           aria-expanded={expanded}
           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
         >
-          <SlidersHorizontal className="h-3 w-3 text-teal-600" aria-hidden="true" />
+          <SlidersHorizontal
+            className="h-3 w-3 text-teal-600"
+            aria-hidden="true"
+          />
           Model &amp; Key
           {expanded ? (
             <ChevronUp className="h-3 w-3 text-slate-400" />
@@ -135,7 +160,8 @@ export function ProviderSelector({
             ]
         ).map((p) => {
           const isSelected = currentId === p.id;
-          const isReady = p.configured || (isSelected && Boolean(value.apiKey.trim()));
+          const isReady =
+            p.configured || (isSelected && Boolean(value.apiKey.trim()));
           return (
             <button
               key={p.id}
@@ -185,7 +211,7 @@ export function ProviderSelector({
         })}
       </div>
 
-      {/* Expandable Model / Endpoint / Key Overrides */}
+      {/* Expandable Model Dropdowns / Endpoint / Key Overrides */}
       {expanded && currentMeta && (
         <div className="space-y-3 border-t border-slate-100 pt-3">
           {/* Status line */}
@@ -195,8 +221,11 @@ export function ProviderSelector({
                 <>
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                   <span>
-                    <strong className="text-slate-800">{currentMeta.label}</strong> is ready in{" "}
-                    <code className="rounded bg-slate-100 px-1 py-0.5">{currentMeta.envKeyName}</code>
+                    <strong className="text-slate-800">{currentMeta.label}</strong>{" "}
+                    is ready in{" "}
+                    <code className="rounded bg-slate-100 px-1 py-0.5">
+                      {currentMeta.envKeyName}
+                    </code>
                   </span>
                 </>
               ) : (
@@ -207,95 +236,149 @@ export function ProviderSelector({
                     <code className="rounded bg-amber-50 px-1 py-0.5 font-semibold text-amber-900">
                       {currentMeta.envKeyName}
                     </code>{" "}
-                    to <code className="rounded bg-slate-100 px-1 py-0.5">source/.env</code> or paste a session key below.
+                    to{" "}
+                    <code className="rounded bg-slate-100 px-1 py-0.5">
+                      source/.env
+                    </code>{" "}
+                    or paste a session key below.
                   </span>
                 </>
               )}
             </span>
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
+              Allowed models only
+            </span>
           </div>
-
-          {/* Preset model chips */}
-          {currentMeta.suggestedModels.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-500 mr-1">
-                Presets:
-              </span>
-              {currentMeta.suggestedModels.map((m) => {
-                const active =
-                  (value.modelName.trim() || currentMeta.effectiveExtractModel) ===
-                  m;
-                return (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() =>
-                      onChange({
-                        ...value,
-                        modelName: m,
-                      })
-                    }
-                    className={cn(
-                      "rounded-lg border px-2 py-0.5 font-mono text-[11px] transition-colors",
-                      active
-                        ? "border-teal-600 bg-teal-50 font-semibold text-teal-900"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-teal-400"
-                    )}
-                  >
-                    {m}
-                  </button>
-                );
-              })}
-            </div>
-          )}
 
           <div
             className={cn(
               "grid gap-3",
-              currentMeta.requiresEndpoint ? "sm:grid-cols-2 lg:grid-cols-4" : showQaModel ? "sm:grid-cols-3" : "sm:grid-cols-2"
+              currentMeta.requiresEndpoint
+                ? "sm:grid-cols-2 lg:grid-cols-4"
+                : showQaModel
+                  ? "sm:grid-cols-3"
+                  : "sm:grid-cols-2"
             )}
           >
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-slate-600">
+            {/* Extraction Model Dropdown */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="extract-model-select"
+                className="block text-[11px] font-medium text-slate-600"
+              >
                 {currentMeta.id === "azure"
                   ? "Azure Deployment (Extract)"
                   : "Extraction Model"}
               </label>
-              <input
-                type="text"
-                value={value.modelName}
-                onChange={(e) =>
-                  onChange({ ...value, modelName: e.target.value })
+              <select
+                id="extract-model-select"
+                value={
+                  customExtractMode || !extractOptions.includes(activeExtractVal)
+                    ? CUSTOM_SENTINEL
+                    : activeExtractVal
                 }
-                placeholder={currentMeta.effectiveExtractModel}
-                className="w-full rounded-xl border border-slate-300 px-3 py-1.5 font-mono text-xs focus:border-teal-600 focus:outline-none"
-              />
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (next === CUSTOM_SENTINEL) {
+                    setCustomExtractMode(true);
+                  } else {
+                    setCustomExtractMode(false);
+                    onChange({
+                      ...value,
+                      modelName:
+                        next === currentMeta.effectiveExtractModel ? "" : next,
+                    });
+                  }
+                }}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-800 focus:border-teal-600 focus:outline-none"
+              >
+                {extractOptions.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                    {m === currentMeta.effectiveExtractModel ? " (default)" : ""}
+                  </option>
+                ))}
+                <option value={CUSTOM_SENTINEL}>Custom model / deployment...</option>
+              </select>
+              {(customExtractMode ||
+                !extractOptions.includes(activeExtractVal)) && (
+                <input
+                  type="text"
+                  value={value.modelName}
+                  onChange={(e) =>
+                    onChange({ ...value, modelName: e.target.value })
+                  }
+                  placeholder="Enter custom model or deployment"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-1.5 font-mono text-xs focus:border-teal-600 focus:outline-none"
+                />
+              )}
             </div>
 
+            {/* Q&A Model Dropdown */}
             {showQaModel && (
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-600">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="qa-model-select"
+                  className="block text-[11px] font-medium text-slate-600"
+                >
                   {currentMeta.id === "azure"
                     ? "Azure Deployment (Q&A)"
                     : "Q&A Model"}
                 </label>
-                <input
-                  type="text"
-                  value={value.qaModelName}
-                  onChange={(e) =>
-                    onChange({ ...value, qaModelName: e.target.value })
+                <select
+                  id="qa-model-select"
+                  value={
+                    customQaMode || !qaOptions.includes(activeQaVal)
+                      ? CUSTOM_SENTINEL
+                      : activeQaVal
                   }
-                  placeholder={currentMeta.effectiveQaModel}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-1.5 font-mono text-xs focus:border-teal-600 focus:outline-none"
-                />
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    if (next === CUSTOM_SENTINEL) {
+                      setCustomQaMode(true);
+                    } else {
+                      setCustomQaMode(false);
+                      onChange({
+                        ...value,
+                        qaModelName:
+                          next === currentMeta.effectiveQaModel ? "" : next,
+                      });
+                    }
+                  }}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-800 focus:border-teal-600 focus:outline-none"
+                >
+                  {qaOptions.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                      {m === currentMeta.effectiveQaModel ? " (default)" : ""}
+                    </option>
+                  ))}
+                  <option value={CUSTOM_SENTINEL}>Custom model / deployment...</option>
+                </select>
+                {(customQaMode || !qaOptions.includes(activeQaVal)) && (
+                  <input
+                    type="text"
+                    value={value.qaModelName}
+                    onChange={(e) =>
+                      onChange({ ...value, qaModelName: e.target.value })
+                    }
+                    placeholder="Enter custom Q&A model or deployment"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-1.5 font-mono text-xs focus:border-teal-600 focus:outline-none"
+                  />
+                )}
               </div>
             )}
 
             {currentMeta.requiresEndpoint && (
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                <label
+                  htmlFor="azure-endpoint-input"
+                  className="mb-1.5 block text-[11px] font-medium text-slate-600"
+                >
                   Azure Resource / Endpoint
                 </label>
                 <input
+                  id="azure-endpoint-input"
                   type="text"
                   value={value.azureEndpoint}
                   onChange={(e) =>
@@ -312,10 +395,14 @@ export function ProviderSelector({
             )}
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-slate-600">
+              <label
+                htmlFor="session-apikey-input"
+                className="mb-1.5 block text-[11px] font-medium text-slate-600"
+              >
                 Session API Key (optional)
               </label>
               <input
+                id="session-apikey-input"
                 type="password"
                 value={value.apiKey}
                 onChange={(e) => onChange({ ...value, apiKey: e.target.value })}
@@ -326,6 +413,9 @@ export function ProviderSelector({
                 }
                 className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
               />
+              <p className="mt-1 text-[10px] leading-snug text-slate-500">
+                Kept in memory for this tab only — never saved to <code className="text-slate-600">.env</code>, disk, or <code className="text-slate-600">localStorage</code>; refreshing clears it.
+              </p>
             </div>
           </div>
         </div>

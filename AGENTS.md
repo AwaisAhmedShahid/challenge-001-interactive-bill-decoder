@@ -36,7 +36,7 @@ Read this file before modifying any code in this repository. It captures the non
 | **Zod** | `zod@^4.6.7` (Zod v4) | Keep schemas inside `schemas.ts` pure JSON-Schema-compatible (avoid `.transform()` / `.refine()` in LLM output schemas; normalize in `sanitizer.ts`). |
 | **Recharts** | `recharts@^3.11.3` | Recharts v3 `Tooltip` `formatter` parameter can be `undefined` (`(value) => ...`). Do not annotate `(value: number)` directly. |
 | **Tailwind CSS** | `4.3.5` (`@tailwindcss/postcss`) | Uses `@import "tailwindcss";` in `source/src/app/globals.css`. |
-| **Models** | Free-tier defaults: `gemini-4-hydrogen` (`MODEL_NAME`), `gemini-3.8-flash` (`QA_MODEL_NAME`) | Also supports `gemini-3.5-flash-lite`, `openrouter`, `openai`, and `anthropic`. |
+| **Models** | Allowed challenge models ONLY | `claude-haiku-4-5`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash`, `gemini-3.1-flash-lite`, `gpt-4.1-mini`, `gpt-5-mini`. Enforced by `isAllowedChallengeModel()` in `ai-client.ts`. |
 
 ---
 

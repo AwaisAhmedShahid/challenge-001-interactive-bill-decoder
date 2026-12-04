@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parse } from "csv-parse/sync";
 import { stringify } from "csv-stringify/sync";
-import { getProviderStatuses, resolveAIConfig } from "../ai-client";
+import {
+  getProviderStatuses,
+  isAllowedChallengeModel,
+  resolveAIConfig,
+} from "../ai-client";
 import { analyzePayments, computeUsageSummary } from "../math-tools";
 import { isRateLimitError, withRetry } from "../pipeline/batchRunner";
 import {
@@ -182,18 +186,25 @@ test("csv-stringify produces RFC-4180 doubled quotes for single-line Level 1 JSO
   });
 });
 
-test("resolveAIConfig supports QA_MODEL_NAME split and openrouter fallback", () => {
+test("resolveAIConfig enforces allowed challenge models and isolates provider keys", () => {
   const prevEnv = { ...process.env };
   try {
+    assert.equal(isAllowedChallengeModel("gemini-3.5-flash"), true);
+    assert.equal(isAllowedChallengeModel("google/gemini-3.5-flash-lite"), true);
+    assert.equal(isAllowedChallengeModel("anthropic/claude-haiku-4.5"), true);
+    assert.equal(isAllowedChallengeModel("gpt-4.1-mini"), true);
+    assert.equal(isAllowedChallengeModel("gpt-5-mini"), true);
+    assert.equal(isAllowedChallengeModel("gpt-4o"), false);
+
     process.env.MODEL_PROVIDER = "google";
-    process.env.MODEL_NAME = "gemini-4-hydrogen";
-    process.env.QA_MODEL_NAME = "gemini-3.8-flash";
+    process.env.MODEL_NAME = "gemini-3.5-flash";
+    process.env.QA_MODEL_NAME = "gemini-3.5-flash-lite";
     process.env.API_KEY = "test-key-123";
 
     const extractCfg = resolveAIConfig({ role: "extract" });
     const qaCfg = resolveAIConfig({ role: "qa" });
-    assert.equal(extractCfg.modelName, "gemini-4-hydrogen");
-    assert.equal(qaCfg.modelName, "gemini-3.8-flash");
+    assert.equal(extractCfg.modelName, "gemini-3.5-flash");
+    assert.equal(qaCfg.modelName, "gemini-3.5-flash-lite");
 
     process.env.OPENROUTER_API_KEY = "or-key";
     const openrouterCfg = resolveAIConfig({
@@ -202,7 +213,7 @@ test("resolveAIConfig supports QA_MODEL_NAME split and openrouter fallback", () 
       role: "qa",
     });
     assert.equal(openrouterCfg.provider, "openrouter");
-    assert.equal(openrouterCfg.modelName, "openrouter/free");
+    assert.equal(openrouterCfg.modelName, "google/gemini-3.5-flash-lite");
     assert.equal(openrouterCfg.apiKey, "or-key");
 
     // Switching to OpenAI without OPENAI_API_KEY must NOT inherit Google's API_KEY
@@ -211,19 +222,31 @@ test("resolveAIConfig supports QA_MODEL_NAME split and openrouter fallback", () 
       /Missing or placeholder API key for provider "openai"/
     );
 
+    // Disallowed model must be rejected unless ALLOW_UNLISTED_MODELS=true
+    assert.throws(
+      () =>
+        resolveAIConfig({
+          provider: "openrouter",
+          modelName: "gpt-4o",
+          role: "extract",
+        }),
+      /not on the challenge allowed model list/
+    );
+
     // Switching to Azure or Gemini uses each provider's own key & default without leaking openrouter MODEL_NAME
     process.env.MODEL_PROVIDER = "openrouter";
-    process.env.MODEL_NAME = "nvidia/nemotron-3.5-super-vl:free";
+    process.env.MODEL_NAME = "google/gemini-3.5-flash";
     process.env.GEMINI_API_KEY = "gem-key";
     process.env.AZURE_OPENAI_API_KEY = "az-key";
     process.env.AZURE_OPENAI_ENDPOINT = "https://my-res.openai.azure.com";
 
     const gemCfg = resolveAIConfig({ provider: "google", role: "extract" });
     assert.equal(gemCfg.apiKey, "gem-key");
-    assert.equal(gemCfg.modelName, "gemini-4-hydrogen");
+    assert.equal(gemCfg.modelName, "gemini-3.5-flash");
 
     const azCfg = resolveAIConfig({ provider: "azure", role: "extract" });
     assert.equal(azCfg.apiKey, "az-key");
+    assert.equal(azCfg.modelName, "gpt-4.1-mini");
     assert.equal(azCfg.azureEndpoint, "https://my-res.openai.azure.com");
 
     const statuses = getProviderStatuses();

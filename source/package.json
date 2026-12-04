@@ -9,6 +9,7 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "generate:csvs": "tsx scripts/generate-csvs.ts",
+    "package:submission": "tsx scripts/package-submission.ts",
     "test:unit": "tsx --test src/lib/__tests__/pipeline.test.ts"
   },
   "dependencies": {

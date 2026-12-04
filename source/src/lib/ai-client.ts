@@ -24,19 +24,41 @@ export interface ProviderMetadata {
   requiresEndpoint?: boolean;
 }
 
+export const ALLOWED_MODEL_SLUGS = [
+  "claude-haiku-4-5",
+  "claude-haiku-4.5",
+  "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash",
+  "gemini-3.1-flash-lite",
+  "gpt-4.1-mini",
+  "gpt-5-mini",
+] as const;
+
+export function isAllowedChallengeModel(modelName: string): boolean {
+  const normalized = modelName
+    .trim()
+    .toLowerCase()
+    .replace(/^(google|openai|anthropic)\//, "")
+    .replace(/:free$|:batch$/, "");
+  return (ALLOWED_MODEL_SLUGS as readonly string[]).includes(normalized);
+}
+
 export const PROVIDER_CATALOG: ProviderMetadata[] = [
   {
     id: "openrouter",
     label: "OpenRouter",
     shortLabel: "OpenRouter",
     envKeyName: "OPENROUTER_API_KEY",
-    defaultExtractModel: "nvidia/nemotron-3.5-super-vl:free",
-    defaultQaModel: "openrouter/free",
+    defaultExtractModel: "google/gemini-3.5-flash",
+    defaultQaModel: "google/gemini-3.5-flash-lite",
     suggestedModels: [
-      "nvidia/nemotron-3.5-super-vl:free",
-      "openrouter/free",
-      "particle-ai/particle-1:free",
-      "google/gemma-4-31b-it:free",
+      "google/gemini-3.5-flash",
+      "google/gemini-3.5-flash-lite",
+      "google/gemini-3.1-flash-lite",
+      "openai/gpt-4.1-mini",
+      "openai/gpt-5-mini",
+      "anthropic/claude-haiku-4.5",
     ],
   },
   {
@@ -44,13 +66,13 @@ export const PROVIDER_CATALOG: ProviderMetadata[] = [
     label: "Google Gemini",
     shortLabel: "Gemini",
     envKeyName: "GEMINI_API_KEY",
-    defaultExtractModel: "gemini-4-hydrogen",
-    defaultQaModel: "gemini-3.8-flash",
+    defaultExtractModel: "gemini-3.5-flash",
+    defaultQaModel: "gemini-3.5-flash-lite",
     suggestedModels: [
-      "gemini-4-hydrogen",
-      "gemini-3.8-flash",
+      "gemini-3.5-flash",
       "gemini-3.5-flash-lite",
-      "gemini-4-neon",
+      "gemini-3.1-flash",
+      "gemini-3.1-flash-lite",
     ],
   },
   {
@@ -58,9 +80,9 @@ export const PROVIDER_CATALOG: ProviderMetadata[] = [
     label: "Azure OpenAI",
     shortLabel: "Azure",
     envKeyName: "AZURE_OPENAI_API_KEY",
-    defaultExtractModel: "gpt-4o",
-    defaultQaModel: "gpt-4o-mini",
-    suggestedModels: ["gpt-4o", "gpt-4.1", "gpt-4o-mini"],
+    defaultExtractModel: "gpt-4.1-mini",
+    defaultQaModel: "gpt-5-mini",
+    suggestedModels: ["gpt-4.1-mini", "gpt-5-mini"],
     requiresEndpoint: true,
   },
   {
@@ -68,18 +90,18 @@ export const PROVIDER_CATALOG: ProviderMetadata[] = [
     label: "OpenAI",
     shortLabel: "OpenAI",
     envKeyName: "OPENAI_API_KEY",
-    defaultExtractModel: "gpt-4o",
-    defaultQaModel: "gpt-4o-mini",
-    suggestedModels: ["gpt-4o", "gpt-4.1", "gpt-4o-mini"],
+    defaultExtractModel: "gpt-4.1-mini",
+    defaultQaModel: "gpt-5-mini",
+    suggestedModels: ["gpt-4.1-mini", "gpt-5-mini"],
   },
   {
     id: "anthropic",
     label: "Anthropic Claude",
     shortLabel: "Claude",
     envKeyName: "ANTHROPIC_API_KEY",
-    defaultExtractModel: "claude-sonnet-4-5",
+    defaultExtractModel: "claude-haiku-4-5",
     defaultQaModel: "claude-haiku-4-5",
-    suggestedModels: ["claude-sonnet-4-5", "claude-haiku-4-5"],
+    suggestedModels: ["claude-haiku-4-5"],
   },
 ];
 
@@ -263,6 +285,15 @@ export function resolveAIConfig(overrides?: AIConfigOverrides): AIConfig {
     providerSpecificEnvModel ||
     globalEnvModel ||
     (role === "qa" ? meta.defaultQaModel : meta.defaultExtractModel);
+
+  if (
+    process.env.ALLOW_UNLISTED_MODELS !== "true" &&
+    !isAllowedChallengeModel(modelName)
+  ) {
+    throw new Error(
+      `Model "${modelName}" is not on the challenge allowed model list (claude-haiku-4-5, gemini-3.5-flash, gemini-3.5-flash-lite, gemini-3.1-flash, gemini-3.1-flash-lite, gpt-4.1-mini, gpt-5-mini).`
+    );
+  }
 
   const candidateKeys = [
     overrides?.apiKey,

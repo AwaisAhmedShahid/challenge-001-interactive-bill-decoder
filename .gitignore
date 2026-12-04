@@ -4,9 +4,10 @@ source/node_modules/
 source/.next/
 source/out/
 
-# Local batch cache
+# Local batch cache & archives
 .cache/
 source/.cache/
+*.zip
 
 # Environment secrets
 .env
