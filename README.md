@@ -2,6 +2,8 @@
 
 An AI-powered Pakistani electricity bill decoder for **K-Electric (`KE`)**, **LESCO**, and **IESCO** bills (`.png` / `.jpg` / `.webp` scans, screenshots, or tilted camera photos with Urdu text and grey-box PII redactions).
 
+> **Live Deployment (Vercel):** [https://utility-bill-decoder-nine.vercel.app](https://utility-bill-decoder-nine.vercel.app)
+
 It delivers all three challenge components from **one shared extraction and Q&A pipeline**:
 
 1. **Level 1 Extraction (`output/level1.csv`):** Strict 18-field JSON extraction (`provider`, `tariff`, readings, itemized `charges`, `taxes`, totals, arrears, and due/late payables).

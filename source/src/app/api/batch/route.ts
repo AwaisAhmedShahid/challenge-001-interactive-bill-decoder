@@ -8,6 +8,16 @@ export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   try {
+    if (process.env.VERCEL === "1") {
+      return NextResponse.json(
+        {
+          error:
+            "Batch CSV generation (130 sequential calls across data/test/bills) runs locally via `cd source && npm run generate:csvs` because Vercel serverless functions have read-only filesystems and a 60s request timeout. Single-bill decoding and Q&A work live on this deployment.",
+        },
+        { status: 400 }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     const repoRoot = path.resolve(process.cwd(), "..");
 

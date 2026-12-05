@@ -6,6 +6,7 @@ import { InvalidBillDocumentError } from "@/lib/pipeline/extractBill";
 import { AskBillSchema, type ExtractedBill } from "@/lib/schemas";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 const AskRequestSchema = z.object({
   bill: AskBillSchema,

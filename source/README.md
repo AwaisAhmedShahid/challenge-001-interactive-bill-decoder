@@ -2,6 +2,8 @@
 
 An AI-powered Pakistani electricity bill decoder for **K-Electric (`KE`)**, **LESCO**, and **IESCO** bills (`.png` / `.jpg` / `.webp` scans, screenshots, or tilted photos with Urdu notes and grey-box PII redactions).
 
+> **Live Deployment (Vercel):** [https://utility-bill-decoder-nine.vercel.app](https://utility-bill-decoder-nine.vercel.app)
+
 For deep technical architecture and AI agent handoff rules, see root [README.md](../README.md), [ARCHITECTURE.md](../ARCHITECTURE.md), and [AGENTS.md](../AGENTS.md).
 
 ---

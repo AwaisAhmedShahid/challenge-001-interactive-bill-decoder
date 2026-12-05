@@ -6,6 +6,7 @@ import {
 } from "@/lib/pipeline/extractBill";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/png",
